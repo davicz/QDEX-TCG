@@ -1,0 +1,15 @@
+export const colors = {
+  background: "#07111F",
+  backgroundAlt: "#0D1A2B",
+  surface: "rgba(14, 26, 42, 0.94)",
+  surfaceMuted: "rgba(31, 49, 74, 0.55)",
+  border: "rgba(152, 178, 214, 0.16)",
+  borderStrong: "rgba(142, 196, 255, 0.78)",
+  text: "#F4F8FF",
+  muted: "#9DB0CA",
+  accent: "#78D3FF",
+  accentSoft: "rgba(120, 211, 255, 0.14)",
+  accentBorder: "rgba(120, 211, 255, 0.28)",
+  success: "#6EF0B5",
+  danger: "#FF7F9D",
+};
