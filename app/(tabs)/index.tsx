@@ -1,207 +1,70 @@
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
 
-import { AppScreen } from "../../src/components/ui/app-screen";
-import { GlassCard } from "../../src/components/ui/glass-card";
-import { SectionHeader } from "../../src/components/ui/section-header";
-import { StatPill } from "../../src/components/ui/stat-pill";
-import { useDashboardData } from "../../src/features/dashboard/hooks/use-dashboard-data";
-import { colors } from "../../src/theme/colors";
+import { CardPlaceholder } from "../../src/components/qdex/card-placeholder";
+import { QdexScreen } from "../../src/components/qdex/qdex-screen";
+import { cards } from "../../src/features/qdex/mock";
+import { qdex, qdexFont } from "../../src/theme/qdex";
 import { formatCurrency } from "../../src/utils/format";
 
+const movers = [...cards].filter((card) => card.change !== undefined).sort((a, b) => Math.abs(b.change ?? 0) - Math.abs(a.change ?? 0)).slice(0, 4);
+const totalValue = cards.reduce((total, card) => total + (card.price ?? 0) * card.quantity, 0);
+const pricedCards = cards.reduce((total, card) => total + card.quantity, 0);
+
 export default function HomeScreen() {
-  const { snapshot, quickActions, highlights } = useDashboardData();
-
   return (
-    <AppScreen>
+    <QdexScreen>
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <View style={styles.hero}>
-          <View style={styles.heroCopy}>
-            <Text style={styles.eyebrow}>QDEX LIVE MARKET</Text>
-            <Text style={styles.title}>Acompanhe o valor da sua colecao em tempo real.</Text>
-            <Text style={styles.subtitle}>
-              Base mobile pronta para scans, watchlists, alertas e monitoramento continuo de
-              multiplas cartas.
-            </Text>
+        <View style={styles.topRow}>
+          <Text style={styles.kicker}>QDEX COLLECTION</Text>
+          <View style={styles.live}><View style={styles.liveDot} /><Text style={styles.liveText}>Ao vivo</Text></View>
+        </View>
+        <Text style={styles.title}>Sua coleção, em perspectiva.</Text>
+        <View style={styles.valueCard}>
+          <Text style={styles.valueLabel}>Valor acompanhado</Text>
+          <Text style={styles.value}>{formatCurrency(totalValue)}</Text>
+          <View style={styles.valueFooter}>
+            <Text style={styles.valueMeta}>{pricedCards} cartas precificadas</Text>
+            <Text style={styles.positivePill}>▲ 2,3%</Text>
           </View>
-          <GlassCard>
-            <Text style={styles.cardLabel}>Valor estimado</Text>
-            <Text style={styles.cardValue}>{formatCurrency(snapshot.marketValue)}</Text>
-            <View style={styles.pillRow}>
-              <StatPill label={`${snapshot.pricedCards} cartas com preco`} />
-              <StatPill label={`${snapshot.watchers} alertas ativos`} tone="accent" />
-            </View>
-          </GlassCard>
         </View>
-
-        <SectionHeader
-          title="Atalhos"
-          subtitle="Fluxos principais do app desde o primeiro dia."
-        />
-        <View style={styles.quickGrid}>
-          {quickActions.map((action) => (
-            <Pressable key={action.id} style={styles.quickCard}>
-              <View style={styles.quickIcon}>
-                <Text style={styles.quickIconText}>{action.shortLabel}</Text>
-              </View>
-              <Text style={styles.quickTitle}>{action.title}</Text>
-              <Text style={styles.quickText}>{action.description}</Text>
-            </Pressable>
-          ))}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>Em movimento</Text>
+          <Text style={styles.sectionSubtitle}>Maiores variações do catálogo</Text>
         </View>
-
-        <SectionHeader
-          title="Agora no mercado"
-          subtitle="Cartas monitoradas com sinais de movimento recente."
-        />
-        <View style={styles.stack}>
-          {highlights.map((item) => (
-            <GlassCard key={item.id}>
-              <View style={styles.rowBetween}>
-                <View style={styles.itemCopy}>
-                  <Text style={styles.itemTitle}>{item.name}</Text>
-                  <Text style={styles.itemMeta}>
-                    {item.setName} · #{item.number}
-                  </Text>
+        <View>
+          {movers.map((card) => {
+            const positive = (card.change ?? 0) >= 0;
+            return (
+              <View key={card.id} style={styles.cardRow}>
+                <CardPlaceholder initials={card.name.slice(0, 2).toUpperCase()} />
+                <View style={styles.cardCopy}>
+                  <Text numberOfLines={1} style={styles.cardName}>{card.name}</Text>
+                  <Text numberOfLines={1} style={styles.cardMeta}>{card.set}{card.number ? ` · ${card.number}` : ""}</Text>
                 </View>
-                <View style={styles.itemPrice}>
-                  <Text style={styles.itemPriceValue}>{formatCurrency(item.price)}</Text>
-                  <Text style={[styles.delta, item.delta >= 0 ? styles.positive : styles.negative]}>
-                    {item.delta >= 0 ? "+" : ""}
-                    {item.delta.toFixed(1)}%
-                  </Text>
+                <View style={styles.priceColumn}>
+                  <Text style={styles.price}>{formatCurrency(card.price ?? 0)}</Text>
+                  <Text style={[styles.change, { color: positive ? qdex.green : qdex.red }]}>{positive ? "▲" : "▼"} {Math.abs(card.change ?? 0).toFixed(1).replace(".", ",")}%</Text>
                 </View>
               </View>
-            </GlassCard>
-          ))}
+            );
+          })}
         </View>
       </ScrollView>
-    </AppScreen>
+    </QdexScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  content: {
-    gap: 18,
-    paddingBottom: 32,
-  },
-  hero: {
-    gap: 16,
-  },
-  heroCopy: {
-    gap: 8,
-  },
-  eyebrow: {
-    color: colors.accent,
-    fontSize: 12,
-    fontWeight: "800",
-    letterSpacing: 1.2,
-    textTransform: "uppercase",
-  },
-  title: {
-    color: colors.text,
-    fontSize: 32,
-    fontWeight: "800",
-    lineHeight: 38,
-  },
-  subtitle: {
-    color: colors.muted,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  cardLabel: {
-    color: colors.muted,
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  cardValue: {
-    color: colors.text,
-    fontSize: 34,
-    fontWeight: "800",
-    marginTop: 10,
-  },
-  pillRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    marginTop: 16,
-  },
-  quickGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-  },
-  quickCard: {
-    backgroundColor: colors.surfaceMuted,
-    borderColor: colors.border,
-    borderRadius: 24,
-    borderWidth: 1,
-    gap: 10,
-    minHeight: 154,
-    padding: 18,
-    width: "47%",
-  },
-  quickIcon: {
-    alignItems: "center",
-    backgroundColor: colors.surface,
-    borderRadius: 999,
-    height: 42,
-    justifyContent: "center",
-    width: 42,
-  },
-  quickIconText: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: "800",
-  },
-  quickTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  quickText: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  stack: {
-    gap: 12,
-  },
-  rowBetween: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  itemCopy: {
-    flex: 1,
-    gap: 4,
-    paddingRight: 12,
-  },
-  itemTitle: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  itemMeta: {
-    color: colors.muted,
-    fontSize: 13,
-  },
-  itemPrice: {
-    alignItems: "flex-end",
-    gap: 4,
-  },
-  itemPriceValue: {
-    color: colors.text,
-    fontSize: 17,
-    fontWeight: "700",
-  },
-  delta: {
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  positive: {
-    color: colors.success,
-  },
-  negative: {
-    color: colors.danger,
-  },
+  content: { paddingBottom: 24 }, topRow: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
+  kicker: { color: qdex.muted, fontFamily: qdexFont.bold, fontSize: 11, letterSpacing: 1, textTransform: "uppercase" },
+  live: { alignItems: "center", flexDirection: "row", gap: 6 }, liveDot: { backgroundColor: qdex.green, borderRadius: 999, height: 6, width: 6 }, liveText: { color: qdex.muted, fontFamily: qdexFont.regular, fontSize: 12 },
+  title: { color: qdex.text, fontFamily: qdexFont.extraBold, fontSize: 32, lineHeight: 36.8, marginTop: 14, maxWidth: 270 },
+  valueCard: { backgroundColor: qdex.surface, borderColor: qdex.border, borderRadius: 18, borderWidth: 1, marginTop: 22, padding: 20 },
+  valueLabel: { color: qdex.muted, fontFamily: qdexFont.semiBold, fontSize: 13, letterSpacing: 0.3 }, value: { color: qdex.text, fontFamily: qdexFont.extraBold, fontSize: 34, marginTop: 8 },
+  valueFooter: { alignItems: "center", flexDirection: "row", justifyContent: "space-between", marginTop: 12 }, valueMeta: { color: qdex.muted, fontFamily: qdexFont.regular, fontSize: 13 },
+  positivePill: { backgroundColor: "rgba(99,199,157,0.15)", borderRadius: 999, color: qdex.green, fontFamily: qdexFont.bold, fontSize: 12, paddingHorizontal: 10, paddingVertical: 4 },
+  sectionHeader: { marginTop: 28 }, sectionTitle: { color: qdex.text, fontFamily: qdexFont.extraBold, fontSize: 20 }, sectionSubtitle: { color: qdex.muted, fontFamily: qdexFont.regular, fontSize: 13, marginTop: 2 },
+  cardRow: { alignItems: "center", borderBottomColor: qdex.border, borderBottomWidth: 1, flexDirection: "row", gap: 12, paddingVertical: 12 }, cardCopy: { flex: 1, minWidth: 0 },
+  cardName: { color: qdex.text, fontFamily: qdexFont.bold, fontSize: 14 }, cardMeta: { color: qdex.muted, fontFamily: qdexFont.regular, fontSize: 12, marginTop: 2 },
+  priceColumn: { alignItems: "flex-end" }, price: { color: qdex.text, fontFamily: qdexFont.bold, fontSize: 14 }, change: { fontFamily: qdexFont.bold, fontSize: 12, marginTop: 2 },
 });

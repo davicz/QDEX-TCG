@@ -16,7 +16,7 @@ export default function RootLayout() {
             screenOptions={{
               headerShown: false,
               animation: "fade",
-              contentStyle: { backgroundColor: "#07111F" },
+              contentStyle: { backgroundColor: "#000000" },
             }}
           />
         </AppBoot>

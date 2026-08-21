@@ -1,104 +1,35 @@
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { useMemo, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 
-import { AppScreen } from "../../src/components/ui/app-screen";
-import { GlassCard } from "../../src/components/ui/glass-card";
-import { SectionHeader } from "../../src/components/ui/section-header";
-import { useMarketData } from "../../src/features/market/hooks/use-market-data";
-import { colors } from "../../src/theme/colors";
+import { CardPlaceholder } from "../../src/components/qdex/card-placeholder";
+import { QdexScreen } from "../../src/components/qdex/qdex-screen";
+import { cards } from "../../src/features/qdex/mock";
+import { qdex, qdexFont } from "../../src/theme/qdex";
 import { formatCurrency } from "../../src/utils/format";
 
-export default function MarketScreen() {
-  const { movers, alerts } = useMarketData();
-
-  return (
-    <AppScreen>
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        <SectionHeader
-          title="Mercado"
-          subtitle="Espaco para watchlists, sinais de preco e rankings ao vivo."
-        />
-
-        <View style={styles.stack}>
-          {movers.map((item) => (
-            <GlassCard key={item.id}>
-              <View style={styles.row}>
-                <View style={styles.copy}>
-                  <Text style={styles.title}>{item.name}</Text>
-                  <Text style={styles.meta}>{item.reason}</Text>
-                </View>
-                <View style={styles.priceColumn}>
-                  <Text style={styles.price}>{formatCurrency(item.price)}</Text>
-                  <Text style={[styles.delta, item.trend > 0 ? styles.up : styles.down]}>
-                    {item.trend > 0 ? "+" : ""}
-                    {item.trend.toFixed(1)}%
-                  </Text>
-                </View>
-              </View>
-            </GlassCard>
-          ))}
-        </View>
-
-        <SectionHeader
-          title="Alertas planejados"
-          subtitle="Exemplos do que vamos ligar quando entrarem push e realtime."
-        />
-        <View style={styles.stack}>
-          {alerts.map((item) => (
-            <GlassCard key={item.id}>
-              <Text style={styles.title}>{item.title}</Text>
-              <Text style={styles.meta}>{item.description}</Text>
-            </GlassCard>
-          ))}
-        </View>
-      </ScrollView>
-    </AppScreen>
-  );
+export default function SearchScreen() {
+  const router = useRouter();
+  const [query, setQuery] = useState("");
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filter, setFilter] = useState("Todas");
+  const results = useMemo(() => cards.filter((card) => (!favoritesOnly || card.favorite) && (filter === "Todas" || (filter === "Holo" && card.rarity.includes("Rare")) || (filter === "Selados" && card.rarity === "Miscellaneous") || (filter === "Graduadas" && card.condition === "Graduada")) && `${card.name} ${card.set}`.toLowerCase().includes(query.toLowerCase())), [favoritesOnly, filter, query]);
+  return <QdexScreen><ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <View style={styles.toolbar}>
+      <Pressable onPress={() => router.navigate("/scan")} style={styles.camera}><Ionicons color={qdex.gold} name="camera-outline" size={24} /></Pressable>
+      <View style={styles.search}><Ionicons color={qdex.muted} name="search-outline" size={18} /><TextInput onChangeText={setQuery} placeholder="Buscar cartas, sets ou coleções" placeholderTextColor={qdex.mutedDark} style={styles.input} value={query} /></View>
+      <Pressable onPress={() => setFavoritesOnly((value) => !value)} style={[styles.roundButton, favoritesOnly && styles.goldButton]}><Ionicons color={favoritesOnly ? qdex.gold : qdex.muted} name={favoritesOnly ? "star" : "star-outline"} size={20} /></Pressable>
+      <Pressable onPress={() => setFiltersOpen((value) => !value)} style={[styles.roundButton, filtersOpen && styles.goldButton]}><Ionicons color={filtersOpen ? qdex.gold : qdex.muted} name="options-outline" size={20} /></Pressable>
+    </View>
+    <Text style={styles.destination}>Adicionando em: <Text style={styles.destinationStrong}>Principal</Text>⌄</Text>
+    <View style={styles.gamePill}><Text style={styles.gamePillLabel}>Pokémon</Text></View>
+    {filtersOpen && <View style={styles.filters}>{["Todas", "Holo", "Selados", "Graduadas"].map((item) => <Pressable key={item} onPress={() => setFilter(item)} style={[styles.filter, filter === item && styles.filterSelected]}><Text style={[styles.filterText, filter === item && styles.filterTextSelected]}>{item}</Text></Pressable>)}</View>}
+    <Pressable onPress={() => router.navigate("/scan")} style={styles.scanBanner}><View><Text style={styles.scanKicker}>QDEX SCAN</Text><Text style={styles.scanText}>Escaneie uma carta e adicione à coleção em segundos.</Text></View><Ionicons color={qdex.gold} name="chevron-forward" size={20} /></Pressable>
+    <View style={styles.grid}>{results.map((card) => <View key={card.id} style={styles.product}><CardPlaceholder initials={card.name.slice(0, 2).toUpperCase()} style={styles.productImage} /><Text numberOfLines={2} style={styles.name}>{card.name}</Text><Text numberOfLines={1} style={styles.meta}>{card.set}</Text>{card.number && <Text style={styles.rarity}>{card.rarity} · {card.number}</Text>}<Text style={styles.price}>{card.price ? formatCurrency(card.price) : "Sem referência"}</Text>{card.change !== undefined && <Text style={[styles.change, { color: card.change >= 0 ? qdex.green : qdex.red }]}>{card.change >= 0 ? "▲" : "▼"} {Math.abs(card.change).toFixed(1).replace(".", ",")}%</Text>}<Text style={styles.quantity}>Qty: {card.quantity}</Text><View style={styles.add}><Ionicons color="#000000" name="add" size={20} /></View></View>)}</View>
+  </ScrollView></QdexScreen>;
 }
-
 const styles = StyleSheet.create({
-  content: {
-    gap: 18,
-    paddingBottom: 28,
-  },
-  stack: {
-    gap: 12,
-  },
-  row: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-  },
-  copy: {
-    flex: 1,
-    gap: 5,
-    paddingRight: 12,
-  },
-  title: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  meta: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 20,
-  },
-  priceColumn: {
-    alignItems: "flex-end",
-    gap: 4,
-  },
-  price: {
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: "700",
-  },
-  delta: {
-    fontSize: 13,
-    fontWeight: "700",
-  },
-  up: {
-    color: colors.success,
-  },
-  down: {
-    color: colors.danger,
-  },
+  content: { paddingBottom: 24 }, toolbar: { alignItems: "center", flexDirection: "row", gap: 10 }, camera: { alignItems: "center", backgroundColor: qdex.surface, borderColor: qdex.goldBorderSoft, borderRadius: 999, borderWidth: 1, height: 60, justifyContent: "center", width: 60 }, search: { alignItems: "center", backgroundColor: qdex.surface, borderColor: qdex.goldBorderSoft, borderRadius: 27, borderWidth: 1, flex: 1, flexDirection: "row", gap: 8, height: 54, paddingHorizontal: 16 }, input: { color: qdex.text, flex: 1, fontFamily: qdexFont.regular, fontSize: 14, padding: 0 }, roundButton: { alignItems: "center", backgroundColor: qdex.surface, borderColor: qdex.goldBorderSoft, borderRadius: 999, borderWidth: 1, height: 48, justifyContent: "center", width: 48 }, goldButton: { backgroundColor: "rgba(216,175,82,0.15)", borderColor: qdex.gold }, destination: { color: qdex.muted, fontFamily: qdexFont.regular, fontSize: 14, marginTop: 18 }, destinationStrong: { color: qdex.gold, fontFamily: qdexFont.bold }, gamePill: { alignSelf: "flex-start", backgroundColor: "rgba(216,175,82,0.15)", borderRadius: 999, marginTop: 10, paddingHorizontal: 12, paddingVertical: 6 }, gamePillLabel: { color: qdex.gold, fontFamily: qdexFont.bold, fontSize: 12 }, filters: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 }, filter: { borderColor: qdex.border, borderRadius: 999, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 7 }, filterSelected: { backgroundColor: "rgba(216,175,82,0.15)", borderColor: qdex.gold }, filterText: { color: qdex.muted, fontFamily: qdexFont.bold, fontSize: 12 }, filterTextSelected: { color: qdex.gold }, scanBanner: { alignItems: "center", backgroundColor: qdex.surfaceWarm, borderColor: qdex.borderGold, borderRadius: 16, borderWidth: 1, flexDirection: "row", gap: 12, justifyContent: "space-between", marginTop: 18, paddingHorizontal: 18, paddingVertical: 16 }, scanKicker: { color: qdex.gold, fontFamily: qdexFont.bold, fontSize: 11, letterSpacing: .6 }, scanText: { color: qdex.text, fontFamily: qdexFont.bold, fontSize: 15, lineHeight: 20, marginTop: 4, maxWidth: 260 }, grid: { flexDirection: "row", flexWrap: "wrap", gap: 14, marginTop: 20 }, product: { backgroundColor: qdex.surface, borderColor: qdex.border, borderRadius: 16, borderWidth: 1, gap: 4, padding: 10, position: "relative", width: "47.8%" }, productImage: { borderRadius: 10, height: 174, width: "100%" }, name: { color: qdex.text, fontFamily: qdexFont.bold, fontSize: 14, lineHeight: 17.5, marginTop: 4 }, meta: { color: qdex.muted, fontFamily: qdexFont.regular, fontSize: 12 }, rarity: { color: qdex.mutedDark, fontFamily: qdexFont.regular, fontSize: 11 }, price: { color: qdex.text, fontFamily: qdexFont.extraBold, fontSize: 15, marginTop: 4 }, change: { fontFamily: qdexFont.bold, fontSize: 11 }, quantity: { color: qdex.mutedDark, fontFamily: qdexFont.regular, fontSize: 11 }, add: { alignItems: "center", backgroundColor: qdex.gold, borderRadius: 999, bottom: 10, height: 40, justifyContent: "center", position: "absolute", right: 10, width: 40 },
 });

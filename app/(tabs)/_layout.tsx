@@ -1,21 +1,17 @@
+import { ComponentProps } from "react";
 import { Tabs } from "expo-router";
-import { Text } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { ColorValue, StyleSheet, View } from "react-native";
 
-import { colors } from "../../src/theme/colors";
+import { qdex, qdexFont } from "../../src/theme/qdex";
 
-function TabIcon({
-  symbol,
-  color,
-  focused,
-}: {
-  symbol: string;
-  color: unknown;
-  focused: boolean;
-}) {
+type IconName = ComponentProps<typeof Ionicons>["name"];
+
+function TabIcon({ name, color, focused }: { name: IconName; color: ColorValue; focused: boolean }) {
   return (
-    <Text style={{ color: String(color), fontSize: focused ? 18 : 16, fontWeight: "800" }}>
-      {symbol}
-    </Text>
+    <View style={[styles.iconPill, focused && styles.iconPillActive]}>
+      <Ionicons color={color} name={name} size={21} />
+    </View>
   );
 }
 
@@ -24,69 +20,64 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.text,
-        tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: {
-          backgroundColor: colors.surface,
-          borderTopColor: colors.border,
-          height: 76,
-          paddingTop: 10,
-          paddingBottom: 12,
-        },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: "700",
-        },
-        sceneStyle: {
-          backgroundColor: colors.background,
-        },
+        tabBarActiveTintColor: qdex.gold,
+        tabBarInactiveTintColor: qdex.muted,
+        tabBarStyle: styles.tabBar,
+        tabBarItemStyle: styles.tabBarItem,
+        tabBarLabelStyle: styles.tabBarLabel,
+        sceneStyle: { backgroundColor: qdex.background },
       }}
     >
       <Tabs.Screen
         name="index"
         options={{
-          title: "Inicio",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon symbol="H" color={color} focused={focused} />
-          ),
+          title: "Home",
+          tabBarIcon: ({ color, focused }) => <TabIcon color={color} focused={focused} name="home-outline" />,
         }}
       />
       <Tabs.Screen
-        name="collection"
+        name="market"
         options={{
-          title: "Colecao",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon symbol="C" color={color} focused={focused} />
-          ),
+          title: "Busca",
+          tabBarIcon: ({ color, focused }) => <TabIcon color={color} focused={focused} name="search-outline" />,
         }}
       />
       <Tabs.Screen
         name="scan"
         options={{
           title: "Scan",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon symbol="S" color={color} focused={focused} />
-          ),
+          tabBarIcon: ({ color, focused }) => <TabIcon color={color} focused={focused} name="scan-outline" />,
         }}
       />
       <Tabs.Screen
-        name="market"
+        name="social"
         options={{
-          title: "Mercado",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon symbol="M" color={color} focused={focused} />
-          ),
+          title: "Social",
+          tabBarIcon: ({ color, focused }) => <TabIcon color={color} focused={focused} name="people-outline" />,
+        }}
+      />
+      <Tabs.Screen
+        name="collection"
+        options={{
+          title: "Carteira",
+          tabBarIcon: ({ color, focused }) => <TabIcon color={color} focused={focused} name="wallet-outline" />,
         }}
       />
       <Tabs.Screen
         name="profile"
         options={{
           title: "Perfil",
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon symbol="P" color={color} focused={focused} />
-          ),
+          tabBarIcon: ({ color, focused }) => <TabIcon color={color} focused={focused} name="person-outline" />,
         }}
       />
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  tabBar: { backgroundColor: qdex.surface, borderTopColor: qdex.border, height: 90, paddingBottom: 12, paddingTop: 10 },
+  tabBarItem: { minHeight: 44 },
+  tabBarLabel: { fontFamily: qdexFont.semiBold, fontSize: 10.5, marginTop: 3 },
+  iconPill: { alignItems: "center", borderRadius: 14, height: 28, justifyContent: "center", width: 50 },
+  iconPillActive: { backgroundColor: "rgba(216,175,82,0.15)" },
+});
